@@ -8,6 +8,7 @@ import streamlit as st
 
 from sklearn.cluster import DBSCAN
 from streamlit_folium import st_folium
+from streamlit_geolocation import streamlit_geolocation
 
 
 # ---------------- PAGE CONFIGURATION ----------------
@@ -17,6 +18,96 @@ st.set_page_config(
     page_icon="💎",
     layout="wide"
 )
+
+# ---------------- JEWELLERY PREMIUM THEME ----------------
+
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap');
+
+:root {
+    --gold: #D8B56D;
+    --gold-light: #F1D99B;
+    --teal: #55C7B5;
+    --text: #F4F0E8;
+    --muted: #B7C0CC;
+    --border: rgba(216,181,109,0.24);
+}
+.stApp {
+    background: radial-gradient(circle at 12% 0%, #202B3A 0%, #101722 38%, #090E16 100%);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+}
+.block-container { padding-top: 1.8rem; padding-bottom: 2.5rem; max-width: 1500px; }
+h1, h2, h3 { font-family: 'Playfair Display', serif !important; letter-spacing: .2px; }
+h1 { color: var(--gold-light) !important; font-weight: 800 !important; }
+h2 { color: var(--gold) !important; }
+h3 { color: #E8D8B5 !important; }
+p, label, [data-testid="stMarkdownContainer"] { color: var(--text); }
+[data-testid="stCaptionContainer"] { color: var(--muted) !important; }
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #111A27 0%, #0A111B 100%);
+    border-right: 1px solid var(--border);
+}
+[data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2 { color: var(--gold-light) !important; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color: #D7DCE4; }
+.stButton > button, .stDownloadButton > button {
+    background: linear-gradient(135deg, #B98D43 0%, #E6C985 52%, #C59B50 100%);
+    color: #17130C !important;
+    border: 1px solid #F0D99F !important;
+    border-radius: 11px;
+    min-height: 2.65rem;
+    font-weight: 800;
+    letter-spacing: .15px;
+    box-shadow: 0 5px 16px rgba(190,145,66,.18);
+    transition: all .2s ease;
+}
+.stButton > button:hover, .stDownloadButton > button:hover {
+    background: linear-gradient(135deg, #F1D99B, #D8B56D) !important;
+    border-color: #FFF0C8 !important;
+    color: #100E0A !important;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(216,181,109,.28);
+}
+.stButton > button:focus, .stDownloadButton > button:focus {
+    box-shadow: 0 0 0 3px rgba(216,181,109,.25) !important;
+}
+[data-testid="stMetric"] {
+    background: linear-gradient(145deg, #1B293A, #131D2A);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 17px 18px;
+    box-shadow: 0 8px 22px rgba(0,0,0,.16);
+}
+[data-testid="stMetricLabel"] { color: #C4CCD6 !important; }
+[data-testid="stMetricValue"] { color: var(--gold-light) !important; font-weight: 800; }
+[data-testid="stMetricDelta"] { color: var(--teal) !important; }
+.stTextInput input, .stNumberInput input, .stTextArea textarea {
+    background: #172333 !important; color: #F8F5EE !important;
+    border: 1px solid #46566B !important; border-radius: 9px !important;
+}
+[data-baseweb="select"] > div {
+    background: #172333 !important; color: #F8F5EE !important;
+    border: 1px solid #46566B !important; border-radius: 9px !important;
+}
+[data-testid="stFileUploader"] {
+    background: #172333; border: 1px dashed var(--gold);
+    border-radius: 12px; padding: 12px;
+}
+[data-testid="stDataFrame"], [data-testid="stTable"] {
+    border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+}
+[data-testid="stDataFrame"] [role="columnheader"] {
+    background: #263449 !important; color: #F1D99B !important;
+}
+[data-testid="stAlert"] { border-radius: 11px; }
+hr { border-color: rgba(216,181,109,.22) !important; }
+a { color: var(--teal) !important; }
+[data-testid="stRadio"] label { color: #E9E4DA !important; }
+[data-testid="stRadio"] [data-testid="stMarkdownContainer"] p { color: #E9E4DA !important; }
+[data-testid="stSlider"] [role="slider"] { background: var(--gold) !important; }
+</style>
+""", unsafe_allow_html=True)
 
 
 # ---------------- DATASET PATH ----------------
@@ -198,7 +289,8 @@ def distance_km(
 def make_map(
     df,
     origin=None,
-    cluster_col=None
+    cluster_col=None,
+    user_location=None
 ):
 
     points = with_coordinates(df)
@@ -221,24 +313,26 @@ def make_map(
     m = folium.Map(
         location=center,
         zoom_start=12,
-        tiles="OpenStreetMap"
+        tiles="OpenStreetMap",
+        control_scale=True,
+        prefer_canvas=True
     )
 
     colors = [
-        "blue",
-        "green",
-        "purple",
         "orange",
-        "darkred",
+        "darkpurple",
         "cadetblue",
+        "green",
+        "darkred",
+        "beige",
         "darkgreen",
-        "darkblue",
+        "lightblue",
         "pink"
     ]
 
     for _, row in points.iterrows():
 
-        color = "blue"
+        color = "orange"
 
         if cluster_col is not None:
 
@@ -298,6 +392,19 @@ def make_map(
             )
         ).add_to(m)
 
+    # Show the user's permission-based current location
+    if user_location is not None:
+        folium.Marker(
+            location=list(user_location),
+            tooltip="Your current location",
+            popup="Your current location (shared by browser permission)",
+            icon=folium.Icon(
+                color="blue",
+                icon="user",
+                prefix="fa"
+            )
+        ).add_to(m)
+
     return m
 
 
@@ -305,14 +412,16 @@ def show_map(
     df,
     key,
     origin=None,
-    cluster_col=None
+    cluster_col=None,
+    user_location=None
 ):
 
     st_folium(
         make_map(
             df,
             origin,
-            cluster_col
+            cluster_col,
+            user_location
         ),
         height=480,
         use_container_width=True,
@@ -410,11 +519,15 @@ mapped = with_coordinates(clean)
 
 # ---------------- MAIN HEADING ----------------
 
-st.title("📍 Vizag Jewellery Finder")
+st.title("💎 Vizag Jewellery Finder")
 
+st.markdown(
+    "<div style='color:#D8B56D;font-size:14px;font-weight:800;letter-spacing:1.5px;'>DISCOVER • COMPARE • EXPLORE</div>",
+    unsafe_allow_html=True
+)
 st.caption(
-    "Explore shop records, clean data "
-    "and find nearby locations."
+    "Explore jewellery stores across Visakhapatnam, analyse shop locations "
+    "and discover nearby listings."
 )
 
 if upload is None:
@@ -606,10 +719,13 @@ elif page == "📍 Nearby Shops":
         "Search From",
         [
             "Select an area",
-            "Enter coordinates"
+            "Enter coordinates",
+            "Use my current location"
         ],
         horizontal=True
     )
+
+    current_location = None
 
     if mode == "Select an area":
 
@@ -650,7 +766,7 @@ elif page == "📍 Nearby Shops":
             "from shops in this area."
         )
 
-    else:
+    elif mode == "Enter coordinates":
 
         lat = st.number_input(
             "Latitude",
@@ -667,6 +783,32 @@ elif page == "📍 Nearby Shops":
             value=83.3147,
             format="%.6f"
         )
+
+    else:
+        st.info(
+            "Click the location button below and allow your browser to share your location. "
+            "Your location is used only to find nearby shops."
+        )
+        location_data = streamlit_geolocation()
+
+        if (
+            isinstance(location_data, dict)
+            and location_data.get("latitude") is not None
+            and location_data.get("longitude") is not None
+        ):
+            lat = float(location_data["latitude"])
+            lon = float(location_data["longitude"])
+            current_location = (lat, lon)
+            accuracy = location_data.get("accuracy")
+            st.success("Current location received successfully.")
+            if accuracy is not None:
+                st.caption(f"Reported location accuracy: about {float(accuracy):.0f} metres.")
+        else:
+            st.warning(
+                "Location not received yet. Press the location button and allow permission. "
+                "If permission was denied, enable Location for this site in your browser settings."
+            )
+            st.stop()
 
     radius = st.selectbox(
         "Search radius (km)",
@@ -777,8 +919,14 @@ elif page == "📍 Nearby Shops":
                     result,
                     "nearby_map_view",
                     (
-                        search_lat,
-                        search_lon
+                        None
+                        if mode == "Use my current location"
+                        else (search_lat, search_lon)
+                    ),
+                    user_location=(
+                        (search_lat, search_lon)
+                        if mode == "Use my current location"
+                        else None
                     )
                 )
 
@@ -803,6 +951,22 @@ elif page == "🗺️ Shop Map":
         )
 
     else:
+
+        st.info(
+            "You can optionally share your current location to show your position on the map."
+        )
+        location_data = streamlit_geolocation()
+        current_location = None
+        if (
+            isinstance(location_data, dict)
+            and location_data.get("latitude") is not None
+            and location_data.get("longitude") is not None
+        ):
+            current_location = (
+                float(location_data["latitude"]),
+                float(location_data["longitude"])
+            )
+            st.success("Your current location is ready and will appear as a blue marker.")
 
         area = st.selectbox(
             "Filter by area",
@@ -831,7 +995,8 @@ elif page == "🗺️ Shop Map":
 
         show_map(
             selected,
-            "all_shops_map"
+            "all_shops_map",
+            user_location=current_location
         )
 
 
